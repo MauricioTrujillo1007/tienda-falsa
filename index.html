@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda falsa v3 — find() y el detalle del producto</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 760px; margin: 0 auto; padding: 20px; background: #eef4f8; color: #1c1c1c; }
+  h1 { font-size: 1.6rem; margin-bottom: 4px; }
+  p.sub { color: #555; margin-top: 0; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  input, button { padding: 10px; border-radius: 8px; font-size: 1rem; }
+  input { border: 1px solid #ddd; width: 100%; }
+  button { border: none; background: #1565c0; color: #fff; cursor: pointer; }
+  button.secundario { background: #eee; color: #333; }
+  .cats, .orden { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .cats button.activo, .orden button.activo { background: #0d47a1; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .prod { background: #f2f7fb; border-radius: 10px; padding: 12px; }
+  .prod img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; background: #fff; }
+  .prod h3 { font-size: .95rem; margin: 8px 0 4px; min-height: 2.4em; }
+  .precio { font-weight: 700; font-size: 1.1rem; }
+  .prod button { width: 100%; margin-top: 8px; padding: 8px; }
+  .carrito-linea { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #eee; font-size: .95rem; }
+  .carrito-linea button { background: #eee; color: #c62828; padding: 4px 10px; font-size: .9rem; }
+  .total { font-size: 1.2rem; font-weight: 700; text-align: right; margin-top: 10px; }
+  .nota { font-size: .85rem; color: #777; }
+  .reto { background: #fff8e6; border: 1px solid #f0d9a0; }
+  .nuevo { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>🛍️ Tienda falsa v3</h1>
+<p class="sub">Lo mismo de ayer, con dos cosas nuevas: el botón <strong>De la Z a la A</strong> ya quedó resuelto, y ahora puedes <strong>ver el detalle de un producto</strong> con <code>find()</code>.</p>
+
+<section class="card nuevo">
+  <h2 style="margin:0 0 8px">✨ Lo nuevo en esta versión</h2>
+  <p style="margin:0">1) El reto de ayer ya quedó resuelto: botón <strong>De la Z a la A</strong>, con el mismo <code>sort()</code> pero la comparación al revés: <code>b.title.localeCompare(a.title)</code>.<br>
+  2) Nuevo: haz clic en el nombre o la foto de un producto y se abre su <strong>detalle</strong> abajo: descripción, marca, calificación y cuántos quedan en stock. Por dentro usa <code>find()</code>, que busca <strong>un solo</strong> producto por su id.</p>
+</section>
+
+<!-- BUSCADOR + CATEGORÍAS + ORDEN: filter() y sort() -->
+<section class="card">
+  <input id="buscador" type="text" placeholder="Buscar producto (ej. mascara, perfume, silla...)">
+  <div class="cats" id="categorias"></div>
+  <div class="orden" id="orden">
+    <button data-orden="nada" class="activo">Sin ordenar</button>
+    <button data-orden="barato" class="secundario">💲 Menor precio</button>
+    <button data-orden="caro" class="secundario">💲 Mayor precio</button>
+    <button data-orden="az" class="secundario">🔤 De la A a la Z</button>
+    <button data-orden="za" class="secundario">🔤 De la Z a la A</button>
+  </div>
+  <p class="nota" id="estado">Cargando productos...</p>
+</section>
+
+<!-- PRODUCTOS: map() convierte cada producto en su tarjeta -->
+<section class="card">
+  <h2 style="margin:0 0 12px">Productos <span id="conteo" class="nota"></span></h2>
+  <div class="grid" id="productos"></div>
+</section>
+
+<!-- DETALLE: find() busca UN producto por su id -->
+<section class="card" id="detalle-card" style="display:none">
+  <h2 style="margin:0 0 8px">🔍 Detalle del producto</h2>
+  <div id="detalle"></div>
+  <button class="secundario" id="cerrar-detalle" style="margin-top:10px">Cerrar detalle</button>
+</section>
+
+<!-- CARRITO: reduce() suma el total, filter() quita uno -->
+<section class="card">
+  <h2 style="margin:0 0 8px">🧺 Tu carrito</h2>
+  <div id="carrito"></div>
+  <div class="total" id="total"></div>
+  <button class="secundario" id="vaciar" style="margin-top:10px">Vaciar carrito</button>
+  <p class="nota">Tu carrito es el mismo de ayer: se guarda en localStorage como 'miCarrito', así que si ya habías agregado algo, ahí sigue.</p>
+</section>
+
+<section class="card reto">
+  <h2 style="margin:0 0 8px">🎯 Reto (15 min)</h2>
+  <p style="margin:0">En cada tarjeta, si el producto <strong>ya está en tu carrito</strong>, cambia su botón a “Ya está en el carrito”. Pista: <code>carrito.some(p => p.id === id)</code> te dice si sí o si no, con un verdadero o falso. Es el siguiente método: <code>some()</code> pregunta si <strong>al menos uno</strong> cumple la condición.</p>
+</section>
+
+<p class="nota">Datos: DummyJSON, API gratis y sin clave. Calado hoy: trae 194 productos, el primero es “Essence Mascara Lash Princess” a $9.99.</p>
+<p class="nota">Tu carrito es el mismo de siempre: se guarda en localStorage como 'miCarrito'.</p>
+
+<script>
+// ============================================================
+// LO NUEVO AQUÍ:
+// sort((a, b) => a.price - b.price)  -> ordena por número (menor a mayor)
+// sort((a, b) => b.price - a.price)  -> mayor a menor
+// sort((a, b) => a.title.localeCompare(b.title)) -> ordena texto A-Z
+// OJO: sort() cambia el arreglo original, por eso se ordena una
+// copia con [...lista], no la lista de todos los productos.
+// find(p => p.id === id)             -> busca UN producto, el primero que cumpla
+// filter((_, i) => i !== indice)     -> quita UN producto del carrito
+//   (por posición, pa' que si agregaste el mismo dos veces, solo
+//   se quite uno y no los dos)
+// ============================================================
+
+let todos = [];
+let categoriaActiva = 'todas';
+let textoBusqueda = '';
+let ordenActivo = 'nada';
+
+let carrito = JSON.parse(localStorage.getItem('miCarrito') || '[]');
+
+function guardarCarrito() {
+  localStorage.setItem('miCarrito', JSON.stringify(carrito));
+}
+
+function pintarCategorias() {
+  const cats = ['todas', ...new Set(todos.map(p => p.category))];
+  document.getElementById('categorias').innerHTML = cats.map(c =>
+    `<button class="${c === categoriaActiva ? 'activo' : 'secundario'}" data-cat="${c}">${c}</button>`
+  ).join('');
+  document.querySelectorAll('#categorias button').forEach(b =>
+    b.addEventListener('click', () => { categoriaActiva = b.dataset.cat; pintarTodo(); }));
+}
+
+// filter() x2 + sort(): filtra por categoría y búsqueda, luego ordena una copia
+function pintarProductos() {
+  let lista = todos
+    .filter(p => categoriaActiva === 'todas' || p.category === categoriaActiva)
+    .filter(p => p.title.toLowerCase().includes(textoBusqueda));
+  if (ordenActivo === 'barato') lista = [...lista].sort((a, b) => a.price - b.price);
+  if (ordenActivo === 'caro') lista = [...lista].sort((a, b) => b.price - a.price);
+  if (ordenActivo === 'az') lista = [...lista].sort((a, b) => a.title.localeCompare(b.title));
+  if (ordenActivo === 'za') lista = [...lista].sort((a, b) => b.title.localeCompare(a.title));
+  document.getElementById('conteo').textContent = `(${lista.length} de ${todos.length})`;
+  document.getElementById('productos').innerHTML = lista.map(p => `
+    <div class="prod">
+      <img src="${p.thumbnail}" alt="${p.title}" data-detalle="${p.id}" style="cursor:pointer">
+      <h3 data-detalle="${p.id}" style="cursor:pointer">${p.title}</h3>
+      <div class="nota">${p.category}</div>
+      <div class="precio">$${p.price}</div>
+      <button data-id="${p.id}">Agregar al carrito</button>
+    </div>`).join('') || '<p>No hay productos con ese filtro.</p>';
+  document.querySelectorAll('#productos button').forEach(b =>
+    b.addEventListener('click', () => agregarAlCarrito(Number(b.dataset.id))));
+  document.querySelectorAll('#productos [data-detalle]').forEach(el =>
+    el.addEventListener('click', () => verDetalle(Number(el.dataset.detalle))));
+}
+
+// LO NUEVO: find() regresa UN producto (el primero que cumpla),
+// o undefined si no hay ninguno. filter() en cambio regresa una lista.
+function verDetalle(id) {
+  const prod = todos.find(p => p.id === id);
+  if (!prod) return;
+  document.getElementById('detalle-card').style.display = 'block';
+  document.getElementById('detalle').innerHTML = `
+    <div class="prod">
+      <img src="${prod.thumbnail}" alt="${prod.title}">
+      <h3>${prod.title}</h3>
+      <div class="nota">${prod.brand || ''} · ${prod.category}</div>
+      <p>${prod.description || ''}</p>
+      <div class="precio">$${prod.price}</div>
+      <div class="nota">⭐ ${prod.rating ?? ''} · Quedan ${prod.stock ?? ''} en stock</div>
+      <button data-id="${prod.id}">Agregar al carrito</button>
+    </div>`;
+  document.querySelector('#detalle button').addEventListener('click', () => agregarAlCarrito(prod.id));
+  document.getElementById('detalle-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function agregarAlCarrito(id) {
+  const prod = todos.find(p => p.id === id);
+  if (prod) { carrito.push(prod); guardarCarrito(); pintarCarrito(); }
+}
+
+// El reto de ayer, resuelto: filter() se queda con todo menos esa posición
+function quitarDelCarrito(indice) {
+  carrito = carrito.filter((_, i) => i !== indice);
+  guardarCarrito();
+  pintarCarrito();
+}
+
+function pintarCarrito() {
+  const lista = document.getElementById('carrito');
+  if (!carrito.length) { lista.innerHTML = '<p class="nota">Tu carrito está vacío. Agrega algo de arriba.</p>'; }
+  else {
+    lista.innerHTML = carrito.map((p, i) =>
+      `<div class="carrito-linea"><span>${p.title}</span><span><strong>$${p.price}</strong> <button data-i="${i}" title="Quitar este producto">✕</button></span></div>`).join('');
+    document.querySelectorAll('#carrito button').forEach(b =>
+      b.addEventListener('click', () => quitarDelCarrito(Number(b.dataset.i))));
+  }
+  const total = carrito.reduce((suma, p) => suma + p.price, 0);
+  document.getElementById('total').textContent = 'Total: $' + total.toFixed(2) + ` (${carrito.length} productos)`;
+}
+
+function pintarTodo() { pintarCategorias(); pintarProductos(); pintarCarrito(); }
+
+document.getElementById('buscador').addEventListener('input', (e) => {
+  textoBusqueda = e.target.value.trim().toLowerCase();
+  pintarProductos();
+});
+document.getElementById('orden').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  ordenActivo = btn.dataset.orden;
+  document.querySelectorAll('#orden button').forEach(b => {
+    b.className = b === btn ? 'activo' : 'secundario';
+  });
+  pintarProductos();
+});
+document.getElementById('cerrar-detalle').addEventListener('click', () => { document.getElementById('detalle-card').style.display = 'none'; });
+document.getElementById('vaciar').addEventListener('click', () => {
+  carrito = []; guardarCarrito(); pintarCarrito();
+});
+
+async function cargarProductos() {
+  try {
+    const resp = await fetch('https://dummyjson.com/products?limit=30&select=title,price,category,thumbnail,description,brand,rating,stock');
+    const data = await resp.json();
+    todos = data.products;
+    document.getElementById('estado').textContent = 'Datos en vivo de DummyJSON.';
+  } catch (e) {
+    document.getElementById('estado').textContent = 'Sin conexión, mostrando productos de ejemplo.';
+    todos = [
+      { id: 1, title: 'Essence Mascara Lash Princess', price: 9.99, category: 'beauty', thumbnail: '' },
+      { id: 2, title: 'Eyeshadow Palette with Mirror', price: 19.99, category: 'beauty', thumbnail: '' },
+      { id: 3, title: 'Powder Canister', price: 14.99, category: 'beauty', thumbnail: '' },
+    ];
+  }
+  pintarTodo();
+}
+
+cargarProductos();
+</script>
+</body>
+</html>
